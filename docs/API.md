@@ -36,7 +36,7 @@ ctx = {
   chosenSection?: id,                    // scelta sul solco
   rng?: ()=>number
 }
-→ { case, rethrow, sectionId, involved:[ownerId], pending, options?, encounter, placements:[{id,x,y}] }
+→ { case, rethrow, sectionId, involved:[ownerId], indestructibleWith?:[ownerId], pending, options?, encounter, placements:[{id,x,y}] }
 ```
 
 `case` ∈ `fuori | racconto | incontro | propri | scontro | problematica-indistruttibile | legame-indistruttibile | solco`.
@@ -78,6 +78,6 @@ Effetti (`effects[]`): `phase, outcome, solco, phaseEnd, deathDie, npcPlaced, ti
 ## Scelte interpretative già prese (da verificare sul manuale)
 
 - Rapporto Legami/Problematiche uguale (anche 0 e 0) → finali tipo C (2/3/3).
-- «Legame Indistruttibile» si crea tra **tutti** i coinvolti se almeno uno dei presenti ha già un Legame con chi lancia in questa Fase.
+- «Legame Indistruttibile» si crea solo tra chi lancia e i presenti con cui aveva già un Legame in questa Fase (`indestructibleWith`). Gli altri Legami seguono le regole dell'Incontro.
 - Una biglia lanciata che esce senza toccare nessuno non resta sulla Mappa e non conta come lanciata.
 - Il primo contatto conta nella Sezione della biglia toccata.

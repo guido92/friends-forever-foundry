@@ -3,6 +3,8 @@ import { FFActorSheet, FFVoceSheet } from "./sheets/actor-sheet.mjs";
 import { FFGame, SYSTEM_ID } from "./game/ff-game.mjs";
 import { FFTavolo } from "./apps/tavolo.mjs";
 import { FFGuida } from "./apps/guida.mjs";
+import { FFPlaylistApp } from "./apps/playlist.mjs";
+import { FFPlaylist } from "./game/playlist.mjs";
 import { annotaDialog, rimuoviScelta } from "./apps/annota.mjs";
 import { preparaContenuti, preparaScena } from "./content/setup-content.mjs";
 import { rilevaArte } from "./data/arte.mjs";
@@ -26,6 +28,7 @@ Hooks.once("init", () => {
   });
 
   FFGame.register();
+  FFPlaylist.register();
 
   foundry.applications.handlebars.loadTemplates(["systems/friends-forever/templates/actor/voce-riga.hbs"]);
 
@@ -51,6 +54,10 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", async () => {
   FFGame.activateSocket();
+  FFPlaylist.ready();
+  Hooks.on("ffPlaylistChanged", () => FFPlaylistApp.refresh());
+  Hooks.on("ffStateChanged", () => FFPlaylistApp.refresh());
+  Hooks.on("updateUser", () => FFPlaylistApp.refresh());
   window.addEventListener("resize", foundry.utils.debounce(() => FFTavolo.onResize(), 200));
   await rilevaArte();
   // il Tavolo si apre da solo all'ingresso nel mondo; la guida la prima volta
@@ -136,6 +143,18 @@ Hooks.on("getSceneControlButtons", (controls) => {
     visible: true,
     onChange: () => FFTavolo.open(),
   };
+});
+
+// La preparazione della playlist è disponibile dal mondo anche a Tavolo chiuso.
+Hooks.on("renderPlaylistDirectory", (_app, html) => {
+  const root = html instanceof HTMLElement ? html : html[0];
+  if (!root || root.querySelector(".ff-open-playlist")) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ff-open-playlist";
+  button.innerHTML = '<i class="fa-solid fa-music" aria-hidden="true"></i> Playlist del Tavolo';
+  button.addEventListener("click", () => FFPlaylistApp.open());
+  root.prepend(button);
 });
 
 Hooks.on("renderChatLog", (app, html) => {

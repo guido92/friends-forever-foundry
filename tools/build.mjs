@@ -8,7 +8,7 @@
  *   - friends-forever-v<versione>.zip   (system.json alla radice, come vuole Foundry)
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -36,10 +36,13 @@ const stage = join(dist, "stage");
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
 
-for (const entry of ["module", "templates", "styles", "lang", "assets", "README.md", "LICENSE"]) {
-  const from = join(root, entry);
-  const filter = () => true;
-  if (existsSync(from)) cpSync(from, join(stage, entry), { recursive: true, filter });
+const packageEntries = [
+  "module", "templates", "styles", "lang", "assets", "README.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "CHANGELOG.md", "docs/playlist.md",
+];
+for (const entry of packageEntries) {
+  const destination = join(stage, entry);
+  mkdirSync(dirname(destination), { recursive: true });
+  cpSync(join(root, entry), destination, { recursive: true });
 }
 writeFileSync(join(stage, "system.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 writeFileSync(join(dist, "system.json"), `${JSON.stringify(manifest, null, 2)}\n`);

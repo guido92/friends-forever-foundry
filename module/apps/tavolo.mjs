@@ -4,6 +4,7 @@ import { TavoloCanvas } from "./tavolo-canvas.mjs";
 import { setupDialog } from "./setup.mjs";
 import { annotaDialog, rimuoviScelta } from "./annota.mjs";
 import { FFGuida } from "./guida.mjs";
+import { FFPlaylistApp } from "./playlist.mjs";
 import { outcomeActions, penaltyActions } from "../game/chat.mjs";
 import { ARTE, arteDiFase, arteDisponibile, caricaImmagine, urlArte } from "../data/arte.mjs";
 import { spuntiPerFase } from "../data/spunti.mjs";
@@ -111,6 +112,7 @@ export class FFTavolo extends HandlebarsApplicationMixin(ApplicationV2) {
       chooseEnding: FFTavolo.onChooseEnding,
       openSheet: FFTavolo.onOpenSheet,
       guida: FFTavolo.onGuida,
+      playlist: () => FFPlaylistApp.open(),
       creaPersonaggio: FFTavolo.onCreaPersonaggio,
       annotaVoce: FFTavolo.onAnnota,
       rimuoviVoce: FFTavolo.onRimuovi,
@@ -133,12 +135,20 @@ export class FFTavolo extends HandlebarsApplicationMixin(ApplicationV2) {
     return app;
   }
 
-  /** Il Tavolo occupa il 90% dello schermo, centrato: intorno si intravede lo sfondo a tema. */
+  /** Centra il Tavolo e lascia spazio sopra se un avviso permanente copre il bordo. */
   static #posizione() {
     const w = Math.round(window.innerWidth * 0.9);
-    const h = Math.round(window.innerHeight * 0.9);
+    const viewportHeight = window.innerHeight;
+    const centeredHeight = Math.round(viewportHeight * 0.9);
+    const margin = Math.round((viewportHeight - centeredHeight) / 2);
+    // Le notifiche permanenti di Foundry possono coprire il bordo del canvas.
+    const alerts = document.querySelectorAll("#notifications .notification.error.permanent");
+    const alertBottom = Math.max(0, ...Array.from(alerts, (el) => el.getBoundingClientRect().bottom));
+    const belowAlerts = Math.ceil(alertBottom) + 8;
+    const top = alertBottom > margin && belowAlerts <= viewportHeight / 2 ? belowAlerts : margin;
+    const h = centeredHeight - (top - margin);
     FFTavolo.autoSize = { w, h };
-    return { width: w, height: h, left: Math.round((window.innerWidth - w) / 2), top: Math.round((window.innerHeight - h) / 2) };
+    return { width: w, height: h, left: Math.round((window.innerWidth - w) / 2), top };
   }
 
   /** Se la finestra del browser cambia misura e il Tavolo non è stato ridimensionato a mano, lo riadatta. */

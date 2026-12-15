@@ -19,8 +19,9 @@ export const PHYS = {
   creaseSlow: 0.74,
   seamSlow: 0.93, // la giunzione dei due A4 è un piccolo rilievo
   seamTurn: 0.08,
-  tapeSlow: 0.78, // lo scotch è un rilievo più alto
+  tapeSlow: 0.78, // rallentamento del nastro a bassa velocità
   tapeTurn: 0.5,
+  tapePass: 0.20, // frazione dell'effetto extra rispetto alla giunzione ad alta velocità
   creaseTurn: 0.5, // rad (±metà) a bassa velocità: una piega devia la biglia lenta
   creaseVLow: 300, // sotto questa velocità (px/s) la piega pesa del tutto
   creaseVHigh: 800, // sopra, la biglia ci passa sopra quasi senza effetto
@@ -151,6 +152,12 @@ function insideRect(x, y, r) {
   return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 }
 
+/** A velocità alta resta solo una parte dell'effetto del rilievo. */
+function ridgeEffect(speed, low, high, pass) {
+  const t = Math.min(1, Math.max(0, (speed - low) / (high - low)));
+  return 1 - t * t * (3 - 2 * t) * (1 - pass);
+}
+
 /**
  * Simula il tiro di `throwerId` con velocità iniziale. Le altre biglie in `world.marbles` sono ferme.
  * @returns {{
@@ -228,11 +235,14 @@ export function simulateThrow(world, throwerId, launch, { seed = 1, params = {} 
         }
         if (world.seam) {
           const sx = world.seam.x;
-          if ((px - sx) * (b.x - sx) < 0 && !(creaseCool.get(`${b.id}:seam`) > step - 24)) {
+          const crossesSeam = (px < sx && b.x >= sx) || (px > sx && b.x <= sx);
+          if (crossesSeam && !(creaseCool.get(`${b.id}:seam`) > step - 24)) {
             creaseCool.set(`${b.id}:seam`, step);
-            const sulNastro = world.seam.tapes.some((t) => Math.abs(b.y - t.y) <= t.len / 2 + PHYS.radius * 0.4);
-            const slow = sulNastro ? P.tapeSlow : P.seamSlow;
-            const turn = (rng() - 0.5) * (sulNastro ? P.tapeTurn : P.seamTurn);
+            const crossingY = py + (b.y - py) * (sx - px) / (b.x - px);
+            const sulNastro = world.seam.tapes.some((t) => Math.abs(crossingY - t.y) <= t.len / 2 + r * 0.4);
+            const effect = sulNastro ? ridgeEffect(speed, P.creaseVLow, P.creaseVHigh, P.tapePass) : 0;
+            const slow = P.seamSlow + (P.tapeSlow - P.seamSlow) * effect;
+            const turn = (rng() - 0.5) * (P.seamTurn + (P.tapeTurn - P.seamTurn) * effect);
             const cs = Math.cos(turn);
             const sn = Math.sin(turn);
             const vx = (b.vx * cs - b.vy * sn) * slow;
@@ -247,8 +257,7 @@ export function simulateThrow(world, throwerId, launch, { seed = 1, params = {} 
           if (segmentsCross(px, py, b.x, b.y, cr.x1, cr.y1, cr.x2, cr.y2)) {
             creaseCool.set(key, step);
             // più la biglia è veloce, meno la piega la disturba (la scavalca)
-            const t = Math.min(1, Math.max(0, (Math.hypot(b.vx, b.vy) - P.creaseVLow) / (P.creaseVHigh - P.creaseVLow)));
-            const k = 1 - t * t * (3 - 2 * t) * (1 - P.creasePass);
+            const k = ridgeEffect(Math.hypot(b.vx, b.vy), P.creaseVLow, P.creaseVHigh, P.creasePass);
             const a = (rng() - 0.5) * P.creaseTurn * k;
             const c = Math.cos(a);
             const sn = Math.sin(a);

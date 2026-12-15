@@ -798,9 +798,14 @@
       const { state, msgs } = await throwLive(f.launch, { as: "owner" });
       eq(state.last.outcome.case, "legame-indistruttibile");
       const card = outcomeCardOf(msgs);
-      const b = btns(card);
-      eq(b.length, state.last.outcome.involved.filter((x) => !x.startsWith("npc:")).length, "un bottone per coinvolto");
-      ok(b.every((x) => x.dataset.ff === "annota" && x.dataset.tipo === "legame" && x.dataset.ind === "1"), "bottoni non Indistruttibili");
+      const partners = state.last.outcome.indestructibleWith;
+      const b = btns(card).filter((x) => x.dataset.ind === "1");
+      const pairs = b.map((x) => {
+        const targets = JSON.parse(x.dataset.con);
+        eq(targets.length, 1, "un solo destinatario per Legame Indistruttibile");
+        return `${x.dataset.actor}:${targets[0].id}`;
+      });
+      eq(pairs.sort(), partners.flatMap((id) => [`${cur.actorId}:${id}`, `${id}:${cur.actorId}`]).sort());
       eq(state.encounters, 2);
       ok(card.content.includes("Legame Indistruttibile"), "titolo card");
       // annota (come il proprietario del bottone): voce Indistruttibile → vale doppio
@@ -811,14 +816,16 @@
       const actor = game.actors.get(actorId);
       const before = actor.items.size;
       const beforeIds = new Set(actor.items.map((i) => i.id));
-      el.querySelector(`button[data-ff="annota"][data-actor="${actorId}"]`).click();
+      el.querySelector(`button[data-ff="annota"][data-actor="${actorId}"][data-ind="1"]`).click();
       const dlg = await waitFor(() => openDialogs().find((d) => /Nuovo Legame/.test(d.title)));
       ok(/Indistruttibile/.test(dlg.element.textContent), "il dialogo non spiega che è Indistruttibile");
       ok(!dlg.element.querySelector('input[name="indistruttibile"]'), "il checkbox Indistruttibile non deve comparire (è imposto dalla regola)");
+      ok(!dlg.element.querySelector('input[name="altri"]'), "la coppia è fissata dall'esito del lancio");
       await fillDialog({ title: /Nuovo Legame/, values: { testo: "Un ricordo indelebile" } });
       await waitFor(() => actor.items.size === before + 1);
       const it = actor.items.find((i) => !beforeIds.has(i.id));
       eq(it.system.indistruttibile, true);
+      ok(it.system.con.length === 1 && partners.includes(it.system.con[0].id), "scheda con il solo destinatario della coppia");
       const t = FF.FFGame.tallyFor(actorId);
       ok(t.legami >= 2, `l'Indistruttibile non vale doppio: ${JSON.stringify(t)}`);
       await settle();

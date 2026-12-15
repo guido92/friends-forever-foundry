@@ -40,7 +40,12 @@ function faseCorrente() {
  */
 export async function annotaDialog({ actor, tipo, con = [], indistruttibile = false, manuale = false, intro = "" }) {
   const info = TIPI[tipo];
-  const altri = altriPersonaggi(actor);
+  const coppia = !manuale && tipo === "legame" && indistruttibile;
+  if (coppia && con.length !== 1) {
+    ui.notifications.warn("Questa vecchia annotazione non identifica la coppia. Chiedi al GM di segnare il Legame dalla scheda.");
+    return null;
+  }
+  const altri = coppia ? [] : altriPersonaggi(actor);
   const sel = new Set(con.map((c) => c.id ?? c.nome));
   if (!sel.size && altri.length === 1) sel.add(altri[0].id ?? altri[0].nome); // un solo altro personaggio: già selezionato
   const checks = altri
@@ -61,8 +66,8 @@ export async function annotaDialog({ actor, tipo, con = [], indistruttibile = fa
       ${intro ? `<p class="ff-hint">${intro}</p>` : ""}
       <div class="form-group stacked"><label>Racconta in breve (dal punto di vista di ${esc(actor.name)})</label>
         <textarea name="testo" rows="4" autofocus placeholder="es. «Ho assistito alla partita di Chiara…»"></textarea></div>
-      <div class="form-group stacked"><label>Con chi</label><div class="ff-checks">${checks || "<em>nessuno</em>"}</div>
-        <input type="text" name="altri" placeholder="altri nomi (separati da virgola)"></div>
+      ${coppia ? `<p>Con <strong>${esc(con[0].nome)}</strong></p>` : `<div class="form-group stacked"><label>Con chi</label><div class="ff-checks">${checks || "<em>nessuno</em>"}</div>
+        <input type="text" name="altri" placeholder="altri nomi (separati da virgola)"></div>`}
       ${indBox}
     </div>`;
   const data = await DialogV2.prompt({
@@ -84,7 +89,7 @@ export async function annotaDialog({ actor, tipo, con = [], indistruttibile = fa
     .filter(Boolean)
     .map((nome) => ({ id: null, nome }));
   const ind = manuale ? !!data.indistruttibile : indistruttibile;
-  return creaVoce({ actor, tipo, testo: String(data.testo).trim(), con: [...conSel, ...extra], indistruttibile: ind });
+  return creaVoce({ actor, tipo, testo: String(data.testo).trim(), con: coppia ? con : [...conSel, ...extra], indistruttibile: ind });
 }
 
 export async function creaVoce({ actor, tipo, testo, con = [], indistruttibile = false, fase = null }) {

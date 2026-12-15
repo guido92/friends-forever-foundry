@@ -207,6 +207,7 @@
 .ff-groove { border-left-color: var(--ff-red); }
 .ff-ending { border-left-color: var(--ff-red); }
 .ff-open-table { margin: 4px 8px 0; width: calc(100% - 16px); }
+.ff-open-playlist { flex: none; margin: 4px 8px; width: calc(100% - 16px); }
 
 /* ============================ Schermata di Fase ============================ */
 .ff-splash {
@@ -342,3 +343,57 @@
 .ff-diag { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2); padding: 8px 10px; font-size: 0.85rem; white-space: pre-wrap; word-break: break-word; color: #d8d6d0; }
 .ff-guida-nav button { font-size: 0.9rem; }
 
+.ff-playlist .window-content {
+  min-height: 0;
+}
+
+.ff-playlist-body {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  overflow: auto;
+  padding: 0.9rem;
+}
+
+.ff-playlist-body :is(h2, h3, p) {
+  margin: 0;
+}
+
+.ff-playlist-body h3 span {
+  font-size: 0.85em;
+}
+
+.ff-playlist-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ff-playlist-search input {
+  flex: 1 1 12rem;
+}
+
+.ff-playlist-tracks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ff-playlist-tracks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--color-border-light-2);
+}
+
+.ff-playlist-tracks li > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ff-playlist-tracks small {
+  display: block;
+}

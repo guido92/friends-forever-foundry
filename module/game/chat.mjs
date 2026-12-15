@@ -32,7 +32,7 @@ const CASES = {
   },
   "legame-indistruttibile": {
     title: "Legame Indistruttibile",
-    text: "Vi siete già legati in questa Fase: nasce un <strong>ricordo indelebile</strong>. Ogni coinvolto racconta e annota un <strong>Legame Indistruttibile</strong> dal proprio punto di vista (vale doppio e non potrà essere rimosso).",
+    text: "Chi lancia crea un <strong>Legame Indistruttibile</strong> con ogni Personaggio presente con cui aveva già legato in questa Fase. Gli altri Legami seguono le regole dell'Incontro.",
   },
 };
 
@@ -127,10 +127,8 @@ function outcomeCard(e, state) {
   };
 }
 
-function conList(e, state, actorId) {
-  return e.involved
-    .filter((o) => o !== actorId)
-    .map((o) => ({ id: o.startsWith("npc:") ? null : o, name: ownerNameFrom(state, o) }));
+function conList(ids, state) {
+  return ids.map((o) => ({ id: o.startsWith("npc:") ? null : o, name: ownerNameFrom(state, o) }));
 }
 
 function ownerNameFrom(state, o) {
@@ -154,15 +152,22 @@ function btn(actor, label, attrs, icon) {
 export function outcomeActions(e, state) {
   const rows = [];
   const humans = e.involved.filter((o) => !o.startsWith("npc:"));
+  // In uno stato salvato con la vecchia versione è certa solo la coppia di un esito a due.
+  const indestructibleWith = e.case === "legame-indistruttibile"
+    ? e.indestructibleWith ?? (e.involved.length === 2 ? e.involved.filter((o) => o !== e.thrower) : [])
+    : [];
   for (const actorId of humans) {
     const name = ownerNameFrom(state, actorId);
-    const con = JSON.stringify(conList(e, state, actorId));
-    const pref = e.involved.filter((o) => o !== actorId && !o.startsWith("npc:")).join(",");
+    const indIds = actorId === e.thrower ? indestructibleWith : indestructibleWith.includes(actorId) ? [e.thrower] : [];
+    const others = e.involved.filter((o) => o !== actorId && !indIds.includes(o));
+    const con = JSON.stringify(conList(others, state));
+    const pref = others.filter((o) => !o.startsWith("npc:")).join(",");
     const mk = (ff, tipo, label, icon, extra = {}) => ({ ff, tipo, label, icon, con, ind: "0", pref, ...extra });
+    const incontro = () => [mk("annota", "legame", "Nuovo Legame", "fa-link"), mk("rimuovi", "problematica", "Risolvi una Problematica", "fa-eraser")];
     let buttons = [];
     switch (e.case) {
       case "incontro":
-        buttons = [mk("annota", "legame", "Nuovo Legame", "fa-link"), mk("rimuovi", "problematica", "Risolvi una Problematica", "fa-eraser")];
+        buttons = incontro();
         break;
       case "propri":
       case "scontro":
@@ -172,7 +177,11 @@ export function outcomeActions(e, state) {
         buttons = [mk("annota", "problematica", "Annota la Problematica Indistruttibile", "fa-infinity", { con: "[]", ind: "1" })];
         break;
       case "legame-indistruttibile":
-        buttons = [mk("annota", "legame", "Annota il Legame Indistruttibile", "fa-infinity", { ind: "1" })];
+        buttons = conList(indIds, state).map((target) => mk("annota", "legame", `Annota il Legame Indistruttibile con ${target.name}`, "fa-infinity", {
+          con: JSON.stringify([target]),
+          ind: "1",
+        }));
+        if (others.length) buttons.push(...incontro());
         break;
       default:
         break;

@@ -7,6 +7,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../../module/core/rules.mjs";
 import * as E from "../../module/game/engine.mjs";
+import { outcomeActions } from "../../module/game/chat.mjs";
 
 /* ------------------------------------------------------------------------------------------------
  * Dati dal manuale
@@ -1001,13 +1002,22 @@ describe("Movimento delle biglie: resolveThrow su input costruiti a mano", () =>
       const r = rt({ start: [m({ id: "b0", ownerId: "B" }, 50, 50)], final: { b1: [150, 150] }, bonded: ["A"] });
       assert.equal(r.case, "propri");
     });
-    test("[AMBIGUO] Sezione con un compagno gia' legato e un terzo non legato", () => {
-      // pag. 11: «uno o piu' Personaggi con cui e' gia' stato creato un Legame» -> basta uno; il Legame
-      // Indistruttibile si crea «tra tutti i Personaggi coinvolti». Si pretende solo l'esito e che A e B siano coinvolti.
+    test("in un incontro misto solo la coppia gia' legata riceve l'azione Indistruttibile", () => {
       const C = { id: "c1", ownerId: "C" };
-      const r = rt({ start: [m(A, 30, 30), m(C, 170, 30)], final: { b1: [100, 150] }, bonded: ["A"] });
+      const D = { id: "d1", ownerId: "D" };
+      const r = rt({ start: [m(A, 30, 30), m(C, 170, 30), m(D, 130, 100)], final: { b1: [100, 150] }, bonded: ["A"] });
       assert.equal(r.case, "legame-indistruttibile");
-      assert.ok(r.involved.includes("A") && r.involved.includes("B"));
+      setEq(r.involved, ["A", "B", "C", "D"]);
+      assert.deepEqual(r.indestructibleWith, ["A"]);
+      const players = r.involved.map((actorId) => ({ actorId, name: actorId }));
+      const rows = outcomeActions({ ...r, thrower: "B" }, { players, npcs: [] });
+      const links = (ind) => Object.fromEntries(rows.flatMap(({ actorId, buttons }) => {
+        const targets = buttons.filter((b) => b.ff === "annota" && b.ind === ind).flatMap((b) => JSON.parse(b.con).map((t) => t.id));
+        return targets.length ? [[actorId, targets.sort()]] : [];
+      }));
+      assert.deepEqual(links("1"), { A: ["B"], B: ["A"] });
+      assert.deepEqual(links("0"), { A: ["C", "D"], B: ["C", "D"], C: ["A", "B", "D"], D: ["A", "B", "C"] });
+      assert.ok(rows.every(({ buttons }) => buttons.some((b) => b.ff === "rimuovi" && b.tipo === "problematica")));
     });
   });
 
@@ -1389,6 +1399,8 @@ describe("Esiti del Movimento nel motore (tavolo costruito a mano, fisica reale)
     const o2 = r2.effects.find((e) => e.type === "outcome");
     assert.equal(o2.case, "legame-indistruttibile");
     assert.ok(o2.involved.includes("a1") && o2.involved.includes("a2"));
+    assert.deepEqual(o2.indestructibleWith, ["a2"]);
+    assert.deepEqual(r2.state.last.outcome.indestructibleWith, ["a2"]);
   });
 
   test("il Legame vale in entrambe le direzioni: se a lanciare e' l'altro compagno", () => {

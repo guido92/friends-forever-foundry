@@ -4,7 +4,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createWorld, simulateThrow, erasureResidue, clutterObstacles, tableProps, PAPER, TABLE, PHYS } from "../module/core/physics.mjs";
+import { createWorld, simulateThrow, erasureResidue, clutterObstacles, tableProps, seamOf, PAPER, TABLE, PHYS } from "../module/core/physics.mjs";
 import { mulberry32 } from "../module/core/geometry.mjs";
 import * as E from "../module/game/engine.mjs";
 
@@ -191,8 +191,7 @@ test("nel gioco le interazioni agiscono: stesso tiro, Fase 1 vs Fase avanzata da
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 25, "un foglio rovinato deve cambiare il tiro");
 });
 
-test("lo scotch sulla giunzione rallenta e devia più della sola piega centrale", async () => {
-  const { seamOf } = await import("../module/core/physics.mjs");
+test("lo scotch sulla giunzione rallenta e devia più della sola piega centrale", () => {
   const seam = seamOf(PAPER);
   const tape = seam.tapes[1].y; // al centro del foglio
   const libero = (seam.tapes[0].y + seam.tapes[1].y) / 2; // fascia di giunzione senza nastro
@@ -213,6 +212,55 @@ test("lo scotch sulla giunzione rallenta e devia più della sola piega centrale"
   assert.ok(sulNastro.x < sulSolco.x - 25, "il nastro frena più della giunzione nuda");
   assert.ok(sulNastro.dev > sulSolco.dev, "il nastro devia di più della giunzione nuda");
   assert.ok(sulSolco.x < senza.x, "anche la giunzione nuda dà un piccolo rilievo");
+});
+
+test("il nastro devia e frena meno un tiro veloce ma resta più incisivo della giunzione nuda", () => {
+  const seam = seamOf(PAPER);
+  const y = seam.tapes[1].y;
+  const travel = 12 * PHYS.dt;
+  const measure = (vx, seam) => {
+    const launch = { x: seam.x - 1, y, vx, vy: 0 };
+    const { x, y: endY } = simulateThrow(createWorld({ seam }), "t", launch, {
+      seed: 17,
+      params: { c0: 0, c1: 0, maxTime: travel },
+    }).final.t;
+    const dx = x - launch.x - vx * PHYS.dt;
+    const dy = endY - y;
+    return {
+      speedLoss: 1 - Math.hypot(dx, dy) / (vx * (travel - PHYS.dt)),
+      turn: Math.abs(Math.atan2(dy, dx)),
+    };
+  };
+  const slow = measure(250, seam);
+  const fast = measure(1000, seam);
+  const bare = measure(1000, { ...seam, tapes: [] });
+  assert.ok(slow.speedLoss > 0.20 && fast.speedLoss < 0.12 && fast.speedLoss > bare.speedLoss);
+  assert.ok(slow.turn > fast.turn * 2 && fast.turn > bare.turn);
+});
+
+test("la giunzione agisce anche se un passo termina esattamente sulla linea", () => {
+  const seam = seamOf(PAPER);
+  const y = seam.tapes[1].y;
+  const opts = { seed: 17, params: { c0: 0, c1: 0, maxTime: 0.25 } };
+  for (const direction of [-1, 1]) {
+    const launch = { x: seam.x - direction * 40, y, vx: direction * 600, vy: 0 };
+    const clean = simulateThrow(createWorld(), "t", launch, opts).final.t;
+    const taped = simulateThrow(createWorld({ seam }), "t", launch, opts).final.t;
+    assert.ok((clean.x - taped.x) * direction > 10, "il nastro deve frenare da entrambi i lati");
+    assert.notEqual(taped.y, y, "il nastro deve anche deviare");
+  }
+});
+
+test("la biglia prende lo scotch se il punto di incrocio della giunzione è sul nastro", () => {
+  const seam = seamOf(PAPER);
+  const tape = seam.tapes[1];
+  const y = tape.y + tape.len / 2 + PHYS.radius * 0.4 - 5;
+  const launch = { x: seam.x - 1, y, vx: 720, vy: 1000 };
+  const opts = { params: { c0: 0, c1: 0, seamTurn: 0, tapeTurn: 0, maxTime: 2 * PHYS.dt } };
+  // L'incrocio è sul nastro, ma il primo passo termina oltre il suo bordo.
+  const taped = simulateThrow(createWorld({ seam }), "t", launch, opts).final.t;
+  const bare = simulateThrow(createWorld({ seam: { ...seam, tapes: [] } }), "t", launch, opts).final.t;
+  assert.ok(taped.x < bare.x && taped.y < bare.y);
 });
 
 test("nel gioco la giunzione c'è finché il foglio è intero e sparisce con la metà strappata", () => {

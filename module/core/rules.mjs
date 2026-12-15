@@ -186,6 +186,7 @@ export function groovesAt(sections, x, y, tol = 7) {
  * @param {string} [ctx.chosenSection] Sezione scelta quando la biglia è sul solco
  * @param {()=>number} [ctx.rng]
  * @returns esito con `case`, `sectionId`, `involved` (ownerId), `placements` ({id,x,y} posizioni finali di tutte le biglie)
+ * e `indestructibleWith` quando chi lancia crea un Legame Indistruttibile con uno o più presenti
  */
 export function resolveThrow(ctx) {
   const { sections, bounds, start, thrower, sim, bondedThisPhase = [], chosenSection = null } = ctx;
@@ -243,8 +244,8 @@ export function resolveThrow(ctx) {
     const others = unique(present.filter((m) => m.ownerId !== thrower.ownerId).map((m) => m.ownerId));
     const bonded = others.filter((o) => bondedThisPhase.includes(o));
     const move = moveThrower ? [thrower.id] : [];
-    if (others.length > 0 && bonded.length > 0) {
-      return finish({ case: "legame-indistruttibile", sectionId, involved: [thrower.ownerId, ...others], move });
+    if (bonded.length > 0) {
+      return finish({ case: "legame-indistruttibile", sectionId, involved: [thrower.ownerId, ...others], indestructibleWith: bonded, move });
     }
     if (others.length > 0) {
       return finish({ case: "incontro", sectionId, involved: [thrower.ownerId, ...others], move });
@@ -288,6 +289,7 @@ export function resolveThrow(ctx) {
       rethrow: !!o.rethrow,
       sectionId,
       involved: o.involved ?? [],
+      ...(o.indestructibleWith && { indestructibleWith: o.indestructibleWith }),
       note: o.note ?? null,
       pending: false,
       encounter: ["incontro", "legame-indistruttibile", "scontro"].includes(o.case),

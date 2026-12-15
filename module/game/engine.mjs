@@ -470,6 +470,7 @@ function applyOutcome(s, effects, rec, out) {
     sectionNum: sec?.num ?? null,
     theme: sec?.theme ?? null,
     involved: out.involved,
+    ...(out.indestructibleWith && { indestructibleWith: out.indestructibleWith }),
     thrower: player.actorId,
     throwerName: player.name,
   };

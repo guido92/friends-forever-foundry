@@ -4,9 +4,8 @@ Sistema **non ufficiale** per giocare a *Friends Forever* (GDR masterless sull'a
 [Foundry VTT](https://foundryvtt.com) (v13+, verificato su 14.369).
 
 > Il gioco, il nome, i testi e le illustrazioni appartengono ai rispettivi autori. Questo repository contiene solo il
-> codice del sistema (MIT). Le **illustrazioni** (cartella `assets/ff-art`) sono di **Jioke** e appartengono ai loro autori
-> (Elisa Lo Porto, Officina Meningi): sono incluse solo per rendere il sistema giocabile, **non sono coperte dalla licenza MIT**
-> e non vanno riutilizzate altrove. Se sei un titolare dei diritti e vuoi che vengano rimosse, scrivi a michael.guidotti@latavernadiguido.it.
+> codice originale del sistema (MIT). I materiali del gioco di Elisa Lo Porto, pubblicato da Officina Meningi, con illustrazioni di Jioke, non sono coperti dalla MIT.
+> Vedi [licenze, crediti e condizioni d'uso](THIRD-PARTY-NOTICES.md).
 
 <p align="center"><img src="docs/img/tavolo.jpg" alt="Il Tavolo di Friends Forever su Foundry VTT" width="900"></p>
 
@@ -78,6 +77,8 @@ o apri una [issue](https://github.com/guido92/friends-forever-foundry/issues).
    trascina all'indietro e rilascia (come una fionda). Racconta, annota dai bottoni in chat, passa il turno.
 
 Serve un GM connesso: la partita vive nello stato del mondo e il GM valida i tiri.
+
+Dalla scheda **Playlists** di Foundry puoi aprire **Playlist del Tavolo** prima di avviare la partita. I giocatori cercano brani su Wikimedia Commons o aggiungono link audio, con un massimo di 20 a testa. Al primo brano la playlist si crea da sola e il GM avvia la riproduzione casuale per tutti. [Guida alla playlist](docs/playlist.md).
 
 ## Sviluppo
 
